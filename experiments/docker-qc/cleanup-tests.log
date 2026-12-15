@@ -1,0 +1,11 @@
+test_auto_removed (__main__.Cleanup.test_auto_removed) ... ok
+test_daemon_unreachable (__main__.Cleanup.test_daemon_unreachable) ... ok
+test_fault_injection_requires_kill (__main__.Cleanup.test_fault_injection_requires_kill) ... ok
+test_launch_error (__main__.Cleanup.test_launch_error) ... ok
+test_still_present (__main__.Cleanup.test_still_present) ... ok
+test_successful_kill (__main__.Cleanup.test_successful_kill) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.009s
+
+OK

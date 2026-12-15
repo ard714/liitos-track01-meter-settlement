@@ -1,0 +1,93 @@
+Client: Docker Engine - Community
+ Version:           29.10.2
+ API version:       1.57
+ Go version:        go1.27.5
+ Git commit:        57d3ebd
+ Built:             Thu Dec 10 20:28:22 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server: Docker Desktop 4.103.0 (249122)
+ Engine:
+  Version:          29.10.2
+  API version:      1.57 (minimum version 1.40)
+  Go version:       go1.27.5
+  Git commit:       d47b472
+  Built:            Thu Dec 10 20:26:38 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          v2.4.2
+  GitCommit:        b7a25261e029d68978bbf290df0a62fc819b3c51
+ runc:
+  Version:          1.5.3
+  GitCommit:        v1.5.3-0-g46365c62
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+1 <class 'socketserver.ThreadingUnixStreamServer'>
+QC evidence /tmp/tmpglzjb90s/tasks/meter-settlement/evidence/docker/20261215T151245Z-4xrl9ls7
+starter1 expected result
+starter2 expected result
+reference01 expected result
+reference02 expected result
+reference03 expected result
+reference04 expected result
+reference05 expected result
+reference06 expected result
+reference07 expected result
+reference08 expected result
+reference09 expected result
+reference10 expected result
+reference11 expected result
+reference12 expected result
+reference13 expected result
+reference14 expected result
+reference15 expected result
+reference16 expected result
+reference17 expected result
+reference18 expected result
+reference19 expected result
+reference20 expected result
+A expected result
+B expected result
+C expected result
+D expected result
+E expected result
+Docker checks passed. Review evidence/docker before starting fresh agents.
+                                                                                                                                     
+ Usage: harbor [OPTIONS] COMMAND [ARGS]...                                                                                           
+                                                                                                                                     
+╭─ Options ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ --version             -v      <bool>                                                                                              │
+│ --install-completion          <bool>  Install completion for the current shell.                                                   │
+│ --show-completion             <bool>  Show completion for the current shell, to copy it or customize the installation.            │
+│ --help                -h      <bool>  Show this message and exit.                                                                 │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Commands ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ check        Check task quality against a rubric.                                                                                 │
+│ lint         Statically check task files.                                                                                         │
+│ analyze      Analyze trial trajectories.                                                                                          │
+│ init         Initialize a new task or dataset.                                                                                    │
+│ run          Start a job. Alias for `harbor job start`.                                                                           │
+│ serve        Start the Harbor server.                                                                                             │
+│ exec         Compile paths into tasks and run a job.                                                                              │
+│ publish      Publish tasks and datasets to the Harbor registry.                                                                   │
+│ upload       Upload job results to the Harbor platform.                                                                           │
+│ download     Download a task or dataset.                                                                                          │
+│ sync         Update task digests in a dataset manifest.                                                                           │
+│ view         Start web server to browse trajectory files.                                                                         │
+│ adapter      Manage adapters.                                                                                                     │
+│ agent        Inspect built-in agents.                                                                                             │
+│ environment  List and inspect environments.                                                                                       │
+│ task         Manage tasks.                                                                                                        │
+│ dataset      Manage datasets.                                                                                                     │
+│ job          Manage jobs.                                                                                                         │
+│ hub          View Harbor Hub jobs, tasks, and trials.                                                                             │
+│ trial        Manage trials.                                                                                                       │
+│ cache        Manage Harbor cache.                                                                                                 │
+│ plugins      Manage job plugins.                                                                                                  │
+│ auth         Manage authentication.                                                                                               │
+│ version      Manage package versions.                                                                                             │
+╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+

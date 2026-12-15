@@ -1,0 +1,10 @@
+rollback PASS
+crash PASS
+frozen FAIL AssertionError effects [('a2', [['X', '1970-01-01', 'flat', -3]]), ('z1', [['X', '1970-01-01', 'flat', 10]])], expected [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', -3]])]
+slow PASS
+ordering FAIL AssertionError effects [('a2', [['X', '1970-01-01', 'flat', -3]]), ('z1', [['X', '1970-01-01', 'flat', 10]])], expected [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', -3]])]
+replay PASS
+conflict PASS
+invalid PASS
+tariffs PASS
+reward 0

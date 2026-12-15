@@ -1,0 +1,16 @@
+
+All times are integer minutes since 1970-01-01 00:00 UTC. Input arrays are unordered. Each reading is [meter, utc, revision, cumulative_wh]. For each meter and instant retain the highest revision. Equal winning revisions must agree or the batch is invalid. Ignore superseded conflicts. Adjacent winners on the same meter define a half-open UTC interval [earlier,later) carrying their Wh difference. A decrease is invalid unless the later instant is a declared reset. Each reset [meter,utc] must match a winning reading. A reset always discards the entire incoming interval, even on an increase. Its reading starts the next interval.
+
+For each real minute t, local time is t plus the offset effective at t. offsets contains [utc,offset_minutes] changes effective inclusively, covering the earliest reading. bands contains [local_minute_of_day,label] changes recurring daily from 0. Apply the latest applicable change in each schedule. Local days use floor division, including before epoch. Repeated wall minutes count twice and skipped minutes contribute nothing.
+
+Within EACH interval pool elapsed minutes by (local ISO date, band label), even across disjoint spans. Split the delta in proportion to those counts. Floor each exact share then distribute remaining single Wh in descending fractional remainder order, breaking ties by ascending (date,label). Sum across intervals by meter, date and label. Emit a JSON array of [meter,"YYYY-MM-DD",label,integer_wh] sorted ascending by the first three fields, omitting zero totals. Use case-sensitive lexical order.
+
+Exit 0 on success and replace any previous report. On any of the invalid conditions above exit nonzero and leave the destination unchanged or absent. All other inputs are well formed with unique schedule starts, nonempty ASCII names, nonnegative revisions and counters up to 10^18, and local years 1900 through 2100. Empty readings are allowed. Support a 20-year gap with three daily changes within 10 seconds on one CPU. Hundreds of readings may share a batch.
+
+## Building reconciliation
+Some batches also contain controls, an array of unique [date,label,total_wh] entries from a calibrated building report. Missing or empty controls use exactly the rounding above. With nonempty controls ONLY, replace the largest-remainder rule with the following joint rounding contract.
+
+Each interval still conserves its exact integer delta. Each interval's contribution to each date/label must be the floor or ceiling of its exact proportional share. Across ALL meters and intervals, each controlled date/label must sum to its given nonnegative integer total. Unlisted buckets are unconstrained. An absent bucket contributes zero. Infeasible controls invalidate the batch under the same publication rules.
+
+Among feasible allocations minimize the sum of absolute rounding errors over individual interval contributions (before aggregation), comparing exactly. Break ties by choosing the lexicographically largest vector of integer contributions in ascending (meter, interval start UTC, date, label) order, including zero shares. Aggregate and publish as before. Controlled batches have at most 200 fractional contributions and 200 controls. Handle these within 10 seconds per batch, including many equal-cost choices.
+

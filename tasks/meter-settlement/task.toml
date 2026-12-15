@@ -1,0 +1,12 @@
+version = "1.0"
+[metadata]
+category = "data-processing"
+difficulty = "hard"
+[agent]
+timeout_sec = 600
+[verifier]
+timeout_sec = 600
+[environment]
+cpus = 1
+memory_mb = 512
+storage_mb = 2048

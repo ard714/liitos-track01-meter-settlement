@@ -1,0 +1,8 @@
+{
+  "id": "reference01",
+  "started": "2026-12-15T15:56:14.407439+00:00",
+  "seconds": 20.996047711000756,
+  "candidate": "solution/close.py",
+  "exit": 0,
+  "expected": 1
+}

@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-12-15T15:31:28.630307+00:00",
+  "inference": false,
+  "--version": "ok",
+  "version": "1.5.31",
+  "login": "ok",
+  "models": "ok",
+  "usage": "ok",
+  "model_labels": [
+    "Gemini 4 Hydrogen",
+    "gemini-4-hydrogen",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-low",
+    "gemini-4-hydrogen-medium"
+  ],
+  "displayed_percentages": [
+    "100%",
+    "100%"
+  ]
+}

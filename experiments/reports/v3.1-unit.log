@@ -1,0 +1,16 @@
+test_auto_removed (test_cleanup.Cleanup.test_auto_removed) ... ok
+test_daemon_unreachable (test_cleanup.Cleanup.test_daemon_unreachable) ... ok
+test_fault_injection_requires_kill (test_cleanup.Cleanup.test_fault_injection_requires_kill) ... ok
+test_launch_error (test_cleanup.Cleanup.test_launch_error) ... ok
+test_still_present (test_cleanup.Cleanup.test_still_present) ... ok
+test_successful_kill (test_cleanup.Cleanup.test_successful_kill) ... ok
+test_link_rejected (test_review_checks.ReviewedChecks.test_link_rejected) ... ok
+test_non_acknowledgement (test_review_checks.ReviewedChecks.test_non_acknowledgement) ... ok
+test_operator_trigger_lifecycle (test_review_checks.ReviewedChecks.test_operator_trigger_lifecycle) ... ok
+test_pause_records_request (test_review_checks.ReviewedChecks.test_pause_records_request) ... ok
+test_unexpected_schema (test_review_checks.ReviewedChecks.test_unexpected_schema) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.079s
+
+OK

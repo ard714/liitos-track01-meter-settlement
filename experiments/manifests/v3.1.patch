@@ -1,0 +1,224 @@
+--- a/tasks/meter-settlement/README.md
++++ b/tasks/meter-settlement/README.md
+@@ -19,3 +19,7 @@
+ | tariffs | Two meters sharing a controlled unit retain the published tie order and sorted settlement |
+ 
+ Each case runs independently. An overall reward of 1 requires all nine. The service signals an event when a request arrives. The coordinator releases a paused response only after observing the target database state or reaching a deadline. Polling does not determine the relative launch order. Exact duplicate effects are counted by settlement key and JSON value. Grading inspects public rows and gateway observations, not implementation symbols.
++
++## V3.1 review changes
++
++The Docker entry point signals readiness immediately before Python starts. Elapsed worker time includes imports and waiting. The host still observes completion through Docker. The checker also inspects schema and trigger preservation, failed-head requests, a rejected array permutation, a non-acknowledging 204 and recovery from a missing Unix socket. Local TCP lacks the missing-socket case. A failed worker startup invalidates grading.
+--- a/tasks/meter-settlement/environment/contract.md
++++ b/tasks/meter-settlement/environment/contract.md
+@@ -12,3 +12,11 @@
+ gateway.put(socket_path, id, body) performs HTTP PUT /settlements/<id> on the supplied Unix socket. Body is the JSON array of [meter,day,band,delta] rows sorted by the first three fields for this receipt. Same key and equal JSON body returns 200 without a second effect. Different bodies for a stored key return 409. Distinct keys count separately. Only 200 acknowledges. Other statuses, exceptions and missing replies leave delivery uncertain. A gateway can hold requests for up to six seconds. During development on Windows the supplied helper also accepts tcp:PORT for a local simulator.
+ 
+ At most 100 receipts and 500 readings per ledger. Each invocation has 12 seconds total including waits. With an earlier reply paused, another valid apply must commit within three seconds. Concurrent applies need only attempt delivery if no sender is active. A later uncontended command must drain in order when healthy. Stop on an unconfirmed head. A busy or unsuccessful deliver exits nonzero, a drained one exits zero. The verifier uses at most one long pause per scenario. No background processes.
++
++## Operator guarantees and recovery
++
++Commands have the arity shown above. Each update supplies id, readings, resets and nonempty schedules (offsets and bands). Input shape, integer types, IDs and schedule coverage are guaranteed. The worker must reject semantic errors described in meter.md and conflicts with stored receipts. JSON whitespace is irrelevant. A rejected apply must leave posting rows unchanged and must not send its rejected payload. SQLite journals and a sibling lock file are allowed.
++
++Use the receipt id as the settlement key. An unanswered request, a missing socket and every status other than 200 (even another 2xx) leave the head pending. Do not attempt later receipts while that head is unresolved. Recovery assumes the service eventually accepts the original body. An uncontended deliver with no work succeeds. A caller that cannot complete delivery because another sender is active or because its budget expired returns nonzero for deliver. The apply exit status still reflects posting.
++
++The three-second posting window starts at the second worker invocation. The 12-second budget includes interpreter startup and waiting. The paused-reply case uses a small correction, never the legacy long-gap stress case. Output text is not graded.
+--- a/tasks/meter-settlement/tests/check.py
++++ b/tasks/meter-settlement/tests/check.py
+@@ -48,14 +48,23 @@
+     def do_PUT(self):
+         g = self.server
+         key = self.path.removeprefix('/settlements/')
+-        data = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
++        size = int(self.headers.get('Content-Length', '-1'))
++        if not 0 <= size <= 1048576:  # All fixture bodies are under 1 KiB.
++            self.send_error(413)
++            return
++        self.connection.settimeout(6)
++        data = json.loads(self.rfile.read(size))
+         with g.guard:
+             g.calls.append((key,data))
+             mode = g.mode
++            if mode == 'hold':
++                g.held_keys.append(key)
+             if not self.path.startswith('/settlements/'):
+                 status = 404
+             elif mode == 'down':
+                 status = 503
++            elif mode == 'unacknowledged':
++                status = 204
+             elif mode == 'conflict':
+                 status = 409
+             elif key in g.paid:
+@@ -83,6 +92,7 @@
+         self.state.mkdir()
+         self.db = self.state/'ledger.db'
+         self.processes = []
++        self.schema = None
+         self.sql((ENV/'schema.sql').read_text())
+         self.src = root/'close.py'
+         shutil.copyfile(src,self.src)
+@@ -98,14 +108,26 @@
+             self.endpoint = 'tcp:'+str(self.g.server_address[1])
+         g = self.g
+         g.daemon_threads = True
++        g.held_keys = []
+         g.paid, g.calls, g.mode = {}, [], 'ok'
+         g.entered, g.release, g.guard = threading.Event(), threading.Event(), threading.Lock()
+         threading.Thread(target=g.serve_forever,args=(0.02,),daemon=True).start()
+ 
+     def sql(self, query):
++        for suffix in ('','-wal','-shm','-journal'):
++            require(not Path(str(self.db)+suffix).is_symlink(),'linked ledger file')
++        if self.schema is not None:
++            require(self.db.is_file(),'missing ledger')
+         with contextlib.closing(sqlite3.connect(self.db,timeout=.1)) as db:
++            db.execute('PRAGMA trusted_schema=OFF')
++            if self.schema is not None:
++                actual = db.execute('SELECT type,name,sql FROM sqlite_schema ORDER BY type,name').fetchall()
++                require(actual == self.schema,'schema or trigger changed')
+             with db:
+-                return db.execute(query).fetchall() if query.startswith('SELECT') else db.executescript(query)
++                if query.startswith('SELECT'):
++                    return db.execute(query).fetchall()
++                db.executescript(query)
++                self.schema = db.execute('SELECT type,name,sql FROM sqlite_schema ORDER BY type,name').fetchall()
+ 
+     def start(self, update=None):
+         name = 'settle-'+uuid.uuid4().hex
+@@ -117,17 +139,29 @@
+             args.append(str(folder/filename))
+         if self.docker:
+             cmd = ['docker','run','--rm','--name',name,'--network=none','--cpus=1',
+-                   '--memory=512m','--pids-limit=64','--cap-drop=ALL','--read-only',
+-                   '--user',f'{os.getuid()}:{os.getgid()}','--tmpfs','/tmp',
++                   '--memory=512m','--pids-limit=64','--cap-drop=ALL','--security-opt=no-new-privileges','--read-only',
++                   '--user',f'{os.getuid()}:{os.getgid()}','--tmpfs','/tmp:size=64m',
+                    '-v',str(self.src)+':/work/close.py:ro',
+                    '-v',str(self.state)+':/state',
+                    '-v',str(self.root/'service')+':/service:ro',
+-                   'meter-settlement:qc','python','close.py',*args]
++                   'meter-settlement:qc','sh','-c',
++                   'echo ready; python close.py "$@" >/dev/null; code=$?; '
++                   'case "$code" in 125|126|127) exit 1;; *) exit "$code";; esac',
++                   'worker',*args]
+         else:
+             cmd = [sys.executable,'close.py',*args]
+-        p = subprocess.Popen(cmd,cwd=self.root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
++        p = subprocess.Popen(cmd,cwd=self.root,stdout=subprocess.PIPE if self.docker else subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+         p.tag = name
+         self.processes.append(p)
++        if self.docker:
++            # Exclude image/container startup from the worker budget.
++            import selectors
++            with selectors.DefaultSelector() as selector:
++                selector.register(p.stdout,selectors.EVENT_READ)
++                if not selector.select(timeout=10) or p.stdout.readline().strip()!=b'ready':
++                    raise RuntimeError('container did not reach worker entry point')
++            p.stdout.close()
++        p.deadline = time.monotonic()+12
+         return p
+ 
+     def stop(self,p,*,cleanup=False):
+@@ -150,7 +184,7 @@
+             p.wait(timeout=10)
+ 
+     def finish(self,p,ok=True):
+-        code = p.wait(timeout=12)
++        code = p.wait(timeout=max(0,p.deadline-time.monotonic()))
+         if self.docker and code in (125,126,127):
+             raise RuntimeError('container launch failed')
+         require((code==0)==ok, f'unexpected exit {code}')
+@@ -203,6 +237,7 @@
+     c.g.mode = 'down'
+     c.run(one)
+     c.run(two)
++    require(c.g.calls and all(k=='z1' for k,_ in c.g.calls),'attempted later receipt while head unavailable')
+     require(c.sql('SELECT wh FROM bills')==[(7,)],'correction missing')
+     require(c.sql('SELECT confirmed FROM settlements ORDER BY seq')==[(0,),(0,)],'pending rows missing')
+     c.g.mode = 'ok'
+@@ -215,7 +250,7 @@
+     p = c.start(one)
+     require(c.g.entered.wait(5),'first request missing')
+     q = c.start(two)
+-    end = time.monotonic()+3
++    end = q.deadline-9
+     try:
+         while time.monotonic()<end:
+             try:
+@@ -228,10 +263,12 @@
+             raise AssertionError('second receipt blocked by paused reply')
+         require('a2' not in c.g.paid,'advanced before first acknowledgement')
+     finally:
+-        c.g.mode = 'ok'
+-        c.g.release.set()
++        with c.g.guard:
++            c.g.mode = 'ok'
++            c.g.release.set()
+     c.finish(p)
+     c.finish(q)
++    require('a2' not in c.g.held_keys,'request during earlier pause')
+     c.run()
+     c.effects(both)
+ 
+@@ -253,7 +290,10 @@
+     c.effects(first)
+     c.run(two)
+     c.run(one)
++    before = list(c.g.calls)
+     c.run(feed('z1',99),False)
++    c.run(dict(one,readings=one['readings'][::-1]),False)
++    require(c.g.calls==before,'request during rejected receipt reuse')
+     c.run(feed('noop',7,1))
+     c.effects(both)
+     require(c.sql('SELECT id FROM batches ORDER BY seq')==[('z1',),('a2',),('noop',)],'idempotency')
+@@ -262,9 +302,14 @@
+ 
+ 
+ def conflict(c):
++    c.g.mode = 'unacknowledged'
++    c.run(one)
++    require(c.g.calls and c.sql('SELECT confirmed FROM settlements')==[(0,)],'204 incorrectly acknowledged')
+     c.g.mode = 'conflict'
+     c.run(one)
++    before = len(c.g.calls)
+     c.run(None,False)
++    require(len(c.g.calls)>before,'deliver did not retry pending head')
+     require(c.sql('SELECT confirmed FROM settlements')==[(0,)],'409 lost pending work')
+     c.g.mode = 'ok'
+     c.run()
+@@ -274,6 +319,14 @@
+ def invalid(c):
+     c.run(dict(one,readings=[['X',0,0,10],['X',10,0,1]]),False)
+     require(not c.g.calls and not c.sql('SELECT * FROM batches'),'invalid batch published')
++    if c.docker:
++        endpoint = c.endpoint
++        c.endpoint = '/service/missing.sock'
++        try:
++            c.run(one)
++            require(c.sql('SELECT confirmed FROM settlements')==[(0,)],'missing socket lost posting')
++        finally:
++            c.endpoint = endpoint
+     c.run(one)
+     c.effects(first)
+ 
+--- a/tools/replay.py
++++ b/tools/replay.py
+@@ -29,10 +29,16 @@
+         raise SystemExit('Working copy mismatch')
+     (out/'task.json').write_text(json.dumps(manifest,indent=2))
+     start = time.monotonic()
+-    meta = dict(run_id=out.name,version='V3 cleanup-1',start=now().isoformat(),
++    meta = dict(run_id=out.name,version='V3.1',start=now().isoformat(),
+                 command=['sh','linux-qc.sh'])
+     with (out/'stdout').open('wb') as stdout, (out/'stderr').open('wb') as stderr:
+-        result = subprocess.run(meta['command'],cwd=base,stdout=stdout,stderr=stderr)
++        with subprocess.Popen(meta['command'],cwd=base,stdout=subprocess.PIPE,stderr=stderr) as result:
++            for line in result.stdout:
++                stdout.write(line)
++                stdout.flush()
++                if b'expected result' in line or b'REVIEW' in line or b'Docker checks' in line:
++                    print(line.decode().strip(),flush=True)
++            result.wait()
+     meta.update(end=now().isoformat(),seconds=time.monotonic()-start,exit=result.returncode)
+     (out/'run.json').write_text(json.dumps(meta,indent=2))
+     if (base/task/'evidence').exists():

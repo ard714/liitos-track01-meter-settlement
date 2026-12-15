@@ -1,0 +1,17 @@
+{
+  "python": "3.13.5",
+  "files": [
+    "close.py",
+    "contract.md",
+    "gateway.py",
+    "ledger.py",
+    "meter.md",
+    "meter.py",
+    "schema.sql",
+    "update.json"
+  ],
+  "cpu": "100000 100000",
+  "memory": "536870912",
+  "docker_socket": false,
+  "hidden_dirs": []
+}

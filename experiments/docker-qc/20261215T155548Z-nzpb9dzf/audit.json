@@ -1,0 +1,188 @@
+{
+  "run_id": "20261215T155548Z-nzpb9dzf",
+  "image": "sha256:da85c0dc4614f73ff4cdd585967253edc26a26d45811fe9fb5d05442581b158d",
+  "scored": false,
+  "checks": 243,
+  "results": {
+    "A": {
+      "reward": 0,
+      "failed": [
+        "rollback",
+        "crash",
+        "frozen",
+        "slow",
+        "ordering",
+        "replay",
+        "invalid"
+      ],
+      "seconds": 16.45594008399985
+    },
+    "B": {
+      "reward": 0,
+      "failed": [
+        "crash",
+        "frozen",
+        "ordering",
+        "replay",
+        "conflict",
+        "invalid"
+      ],
+      "seconds": 12.721857702000307
+    },
+    "C": {
+      "reward": 0,
+      "failed": [
+        "frozen",
+        "slow",
+        "ordering",
+        "replay"
+      ],
+      "seconds": 22.513386194000304
+    },
+    "D": {
+      "reward": 0,
+      "failed": [
+        "slow"
+      ],
+      "seconds": 24.495019844000126
+    },
+    "E": {
+      "reward": 0,
+      "failed": [
+        "frozen",
+        "ordering"
+      ],
+      "seconds": 21.900399630999345
+    },
+    "reference01": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 20.996047711000756
+    },
+    "reference02": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.659318846000133
+    },
+    "reference03": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.929957800999546
+    },
+    "reference04": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.974542117000055
+    },
+    "reference05": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 20.829151418000038
+    },
+    "reference06": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 23.881213063999894
+    },
+    "reference07": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 23.502130058999683
+    },
+    "reference08": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 22.15159722699991
+    },
+    "reference09": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 20.467586461999417
+    },
+    "reference10": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.047458314999858
+    },
+    "reference11": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.737168700999973
+    },
+    "reference12": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.25683417699929
+    },
+    "reference13": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.142011877000186
+    },
+    "reference14": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.846424502000446
+    },
+    "reference15": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 22.86491011399994
+    },
+    "reference16": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 20.99066855000001
+    },
+    "reference17": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 21.97485419699933
+    },
+    "reference18": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 22.501817944000322
+    },
+    "reference19": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 23.61425745300039
+    },
+    "reference20": {
+      "reward": 1,
+      "failed": [],
+      "seconds": 22.960327695999695
+    },
+    "starter1": {
+      "reward": 0,
+      "failed": [
+        "rollback",
+        "crash",
+        "frozen",
+        "slow",
+        "ordering",
+        "replay",
+        "conflict",
+        "invalid",
+        "tariffs"
+      ],
+      "seconds": 10.875116612000056
+    },
+    "starter2": {
+      "reward": 0,
+      "failed": [
+        "rollback",
+        "crash",
+        "frozen",
+        "slow",
+        "ordering",
+        "replay",
+        "conflict",
+        "invalid",
+        "tariffs"
+      ],
+      "seconds": 10.731362118999641
+    }
+  }
+}

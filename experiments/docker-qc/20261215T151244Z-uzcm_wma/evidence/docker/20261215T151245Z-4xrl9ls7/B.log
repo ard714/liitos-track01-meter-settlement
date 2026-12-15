@@ -1,0 +1,10 @@
+rollback PASS
+crash FAIL AssertionError confirmed before reply
+frozen FAIL AssertionError pending rows missing
+slow PASS
+ordering FAIL AssertionError effects [('a2', [['X', '1970-01-01', 'flat', -3]])], expected [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', -3]])]
+replay FAIL AssertionError lost reply marked confirmed
+conflict FAIL AssertionError unexpected exit 0
+invalid PASS
+tariffs PASS
+reward 0

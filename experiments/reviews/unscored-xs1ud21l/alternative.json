@@ -1,0 +1,29 @@
+{
+  "role": "alternative",
+  "scored": false,
+  "start": "2026-12-15T16:21:27.251268+00:00",
+  "seconds": 74.92943475600077,
+  "image": "sha256:da85c0dc4614f73ff4cdd585967253edc26a26d45811fe9fb5d05442581b158d",
+  "harness": "2.1.347 (Claude Code)",
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "files": [
+    "instruction.md",
+    "environment/Dockerfile",
+    "environment/close.py",
+    "environment/contract.md",
+    "environment/gateway.py",
+    "environment/ledger.py",
+    "environment/meter.md",
+    "environment/meter.py",
+    "environment/schema.sql",
+    "environment/update.json",
+    "design.md"
+  ],
+  "request_sha256": "66ed42b804fa3022a6e9cba193f52cc47550a7d9e4610d4b72e1e88fd7393280",
+  "cost": null,
+  "timeout": 600,
+  "cpus": 1,
+  "memory": "1 GiB"
+}
