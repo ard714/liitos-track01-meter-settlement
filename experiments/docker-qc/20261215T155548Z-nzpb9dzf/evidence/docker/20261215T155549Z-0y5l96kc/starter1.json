@@ -1,8 +1,0 @@
-{
-  "id": "starter1",
-  "started": "2026-12-15T15:55:52.800480+00:00",
-  "seconds": 10.875116612000056,
-  "candidate": "environment/close.py",
-  "exit": 1,
-  "expected": 0
-}

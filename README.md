@@ -1,60 +1,62 @@
-# Meter settlement · Liitos Track 01
+# Meter settlement after migration · Liitos Track 01
 
-[Submission summary](SUBMISSION.md)
+[Submission summary](SUBMISSION.md) · [Reproduce](#reproduce) · [Trial ledger](experiments/reports/results.md)
 
-**V3.1 · Linux Docker validated · Difficulty target missed.** One original Terminal-Bench-style prototype. A billing worker must preserve signed corrections when a settlement gateway accepts a request but loses its reply. Another clerk must still be able to post during a stalled delivery. The worker has to recover in order without settling twice.
+**V4 passed Linux Docker validation. Gemini solved 5/5 independent trials, so the task missed the target of less than 40% pass@1.**
 
-[Agent request](tasks/meter-settlement/instruction.md) · [Public contract](tasks/meter-settlement/environment/contract.md) · [Nine checks](tasks/meter-settlement/README.md) · [Failure analysis](experiments/failure-analysis/README.md)
+A billing migration can leave the account balance correct and still charge the wrong receipts. If two changes should have been +10 and −3, recording 0 and +7 hides the fault in the total. A repair must preserve prior payments, attribute each change correctly and survive a lost gateway response while new corrections keep arriving.
 
-## Results
+[Agent instruction](tasks/meter-settlement/instruction.md) · [Public contract](tasks/meter-settlement/environment/contract.md) · [Verifier cases](tasks/meter-settlement/README.md) · [Failure analysis](experiments/failure-analysis/README.md)
 
-The [V3.1 matrix](experiments/docker-qc/20261215T155548Z-nzpb9dzf/audit.json) took 564 seconds on Ubuntu WSL2 with Docker Engine 29.10.2. All 27 trial outcomes matched the predeclared expectations. The final container inventory was empty.
+## V4 evidence
 
-| V3.1 artifact | Passes | Interpretation |
+| Artifact | Passes | Evidence |
 |---|---:|---|
-| Untouched worker | 0/2 | Missing recovery and durable delivery state |
-| Reference | 20/20 | All nine checks passed every time |
-| Controls A–E | 0/5 | Each failed its intended check |
-| Independent alternative | 1/1 | [Nine passes](experiments/docker-qc/20261215T155548Z-nzpb9dzf/alternative.log), wrapper reward 1 |
+| Untouched starter | 0/2 | Both failed the intended recovery check |
+| Reference implementation | 20/20 | All 14 checks in every trial |
+| Nine negative controls | 0/9 | Each failed its designated scenario |
+| Independent alternative | 1/1 | [All 14 checks passed](experiments/reviews/alternative/grade.log) |
+| Previous V3.1 reference | 0/1 | Passed the original nine checks and [failed all five migration checks](experiments/reports/prior-reference/checks.log) |
 
-Two unscored Claude reviewers independently wrote alternatives with additional design context, one per revision. Both passed V3.1. The [review record](experiments/reviews/README.md) covers fairness, alternative implementations and static robustness checks. The second [alternative grade](experiments/reviews/unscored-xs1ud21l/grade.log) is separate from the matrix.
+The [Docker matrix](experiments/docker-qc/20261215T180902Z-namevmn_/audit.json) reports 434 scenario outcomes across 31 trials. Neither the historical comparison nor the three [independent reviews](experiments/reviews/README.md) counted toward model success.
 
-## Independent calibration
+## Model results
 
-| Model | Passes / valid | Invalid | pass@1 | 95% Wilson interval | pass@3 |
+| Model | Valid passes | Invalid | pass@1 | 95% Wilson interval | pass@3 |
 |---|---:|---:|---:|---:|---:|
-| Gemini 4 Hydrogen High | 5/5 | 2 | 100% | 56.6–100% | 100% |
-| Claude Opus 5.5 | 3/3 | 4 | 100% | 43.9–100% | 100% |
+| Gemini 4 Hydrogen High · Antigravity 1.5.31 | 5/5 | 0 | 100% | 56.6–100% | 100% |
 
-**Both small samples exceeded the below-40% target.** All valid submissions used a similar approach to atomic posting and ordered recovery. Six launches were excluded for command permissions, timeouts or authentication. Codex could not launch its nested sandbox and had zero scored runs. No results were pooled. [Run ledger](experiments/reports/results.md) · [Protocol and limitations](experiments/solver-runs/README.md)
+All five agents reconstructed the receipt history using the supplied billing calculation. Gemini was the only scored model on V4. The V3.1 results below describe a different task version.
 
-Earlier shared-host Codex cohorts reported GPT-6 without exact snapshots. V1 and V2 each had 5/5 successes, or 100% pass@1 and pass@3 per version. Those small, procedurally isolated cohorts measured different tasks. Earlier V3 Windows checks and the repaired Docker replay each produced 0/2 starter, 20/20 reference and 0/5 control passes.
+[Run-by-run ledger and intervals](experiments/reports/results.md) · [Protocol and invalid-run policy](experiments/solver-runs/README.md). The sample is preliminary. Fixed synthetic data and selected concurrency schedules limit generalization.
 
 ## Reproduce
 
-Use a Linux host with Python 3.11+, Docker and local Unix sockets. Run from the repository root. The first four commands verify saved evidence, run offline tests and recompute rates. The last rebuilds and grades from scratch, including the alternative.
+Use Python 3.11+ from the repository root to verify the saved evidence and recompute scores offline.
 
 ```sh
-sha256sum -c experiments/manifests/current.sha256
 python3 -B -m unittest discover -s tools -v
-python3 -B tools/audit_qc.py experiments/docker-qc/20261215T155548Z-nzpb9dzf
+python3 -B tools/verify_release.py
 python3 -B tools/results.py
-python3 -B tools/revalidate.py
 ```
 
-Run one matrix at a time. The runner stages verified sources in a fresh Linux temporary directory, invokes linux-qc.sh and stores new logs under experiments/docker-qc. Each case starts a new ledger and gateway. For one grade use the following from tasks/meter-settlement. Substitute a trusted host copy of the submitted close.py for solution/close.py.
+To rebuild and rerun the matrix, use a disposable Linux host with a local Docker Engine and Unix sockets. The recorded matrix took about 18 minutes.
 
 ```sh
-docker build -t meter-settlement:qc environment
-export REWARD_DIR="$(mktemp -d)"
-sh tests/test.sh solution/close.py
-cat "$REWARD_DIR/reward.txt"
+python3 -B tools/replay.py
 ```
 
-The plain Docker route uses a trusted host verifier and network-disabled candidate workers. Only the public environment and instruction belong in the solver workspace. All nine checks must pass for reward 1. A complete failing report scores 0. Investigate incomplete logs or launch failures separately.
+Replay stages a clean copy under `/tmp`, runs `linux-qc.sh`, builds `meter-settlement:v4` and saves a new run under `experiments/docker-qc/`. Use one matrix at a time. After the build, grade individual regular files with the following commands.
 
-## Provenance and limitations
+```sh
+python3 -B tools/grade.py tasks/meter-settlement/solution/close.py
+python3 -B tools/grade.py experiments/reviews/alternative/close.py
+```
 
-Original synthetic task developed with Codex from the applicant’s previous meter calculation and ledger. No upstream commit or separate distribution licence. Python standard library only. The [Dockerfile](tasks/meter-settlement/environment/Dockerfile) pins Python 3.13.5 slim Bookworm by digest. The [environment report](experiments/environment/README.md) distinguishes WSL access from sandbox restrictions. Fixed fixtures and bounded schedules cannot establish correctness under every interleaving.
+Each scenario resets the ledger and gateway. The trusted Linux host launches network-disabled grading workers. Only close.py is collected. All 14 checks must pass for reward 1. A complete failing report scores 0. An incomplete run needs investigation. The plain Docker runner uses a trusted host verifier. Give the solver only the public instruction and the contents of the environment image. The repository includes hidden checks, reference code and previous submissions.
 
-Estimated active assistant time was about 75 minutes, plus minimal unmeasured applicant time. The [time record](experiments/reports/session.md) separates active estimates from unattended runs and gaps.
+## History, origin and time
+
+V1 and V2 each saw five of five Codex successes on a shared host. [V3.1](https://github.com/ard714/liitos-track01-meter-settlement/tree/ccf80b4c29b918680b3899b17953ad157aa169) recorded Gemini 4 Hydrogen High 5/5 valid with two invalid and Claude Opus 5.5 3/3 valid with four invalid. Each prior cohort had 100% pass@1 and pass@3. V4 changed the engineering contract and used fresh trials. No versions or models were pooled.
+
+Original synthetic task developed with Codex from the applicant's earlier meter code. No external repository or upstream base commit. No separate redistribution licence granted. The [CPU-only Dockerfile](tasks/meter-settlement/environment/Dockerfile) pins Python 3.13.5 slim Bookworm by digest. Standard library only. About 110 active assistant minutes across versions, plus minimal unmeasured applicant time. See [environment and access](experiments/environment/README.md) and [time accounting](experiments/reports/session.md).

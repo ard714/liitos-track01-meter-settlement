@@ -1,0 +1,13 @@
+# Local builder materials and packaging outputs
+/private/
+**/private/
+*.zip
+.env
+.env.*
+__pycache__/
+*.py[cod]
+
+# Keep new replay output separate from the recorded release.
+/tasks/meter-settlement/evidence/
+/experiments/docker-qc/*/
+!/experiments/docker-qc/20261215T180902Z-namevmn_/

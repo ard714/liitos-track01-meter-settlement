@@ -1,0 +1,28 @@
+{
+  "role": "fairness",
+  "scored": false,
+  "version": "V4",
+  "image": "sha256:658221f247f474625a1fb0c6981df6fec12ba76080d3c75986e1b9375c29663f",
+  "files": [
+    "environment/Dockerfile",
+    "environment/close.py",
+    "environment/contract.md",
+    "environment/gateway.py",
+    "environment/ledger.py",
+    "environment/meter.md",
+    "environment/meter.py",
+    "environment/schema.sql",
+    "environment/update.json",
+    "instruction.md"
+  ],
+  "model_requested": "gemini-4-hydrogen-medium",
+  "harness": "1.5.31",
+  "prompt_sha256": "67aaa39c232de424ac623a0199229c123ffc65940170d2d34b375996a605dbe0",
+  "started": "2026-12-15T18:26:49.412310+00:00",
+  "budget": 600,
+  "cost": null,
+  "seconds": 60.97153338800126,
+  "exit": 0,
+  "observed": "gemini-4-hydrogen-medium",
+  "tool_count": 0
+}

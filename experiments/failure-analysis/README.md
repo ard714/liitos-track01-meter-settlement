@@ -1,45 +1,33 @@
-# Evidence audit
+# V4 validation findings
 
-The inherited Windows logs show two starters missing pending rows, both scoring zero. The reference has 20 identical nine-pass reports. Each control scored zero on its target scenario. Additional downstream failures can follow the same defect.
+The new scenario is a partially posted historical import. The correctness condition is per receipt and per bill coordinate. For example, the correct changes +10 and −3 and the legacy changes 0 and +7 both end at 7. The correct repair entries are +10 and −10. Reversing an old settlement or sending the correct amount in full again would change the customer's net payment.
 
-| Control | Target | Fault |
+## Grader controls
+
+The [matrix audit](../docker-qc/20261215T180902Z-namevmn_/audit.json) records all failures per trial. Controls may have downstream failures beyond their target. Control results are excluded from solver statistics.
+
+| Control | Target check | Reason for rejection |
 |---|---|---|
-| A | rollback | Sent before a trigger aborted the posting |
-| B | crash | Recorded confirmation before receiving the reply |
-| C | frozen | Sent 7 and 7 from current bills instead of +10 and −3 |
-| D | slow | Held the writer lock while waiting for the gateway |
-| E | ordering | Delivered the second receipt before the first |
+| A | rollback | Gateway observes a payment for an aborted posting |
+| B | crash | Confirmation recorded before the response |
+| C | frozen | Current bills replace historical signed changes |
+| D | slow | A paused delivery delays a second writer past the deadline |
+| E | ordering | The newest payment overtakes the head |
+| F | attribution | An already balanced total hides two offsetting errors |
+| G | residual | Full corrected amounts ignore what was previously posted |
+| H | residual | A fresh receipt jumps ahead of a repair |
+| I | cutover | An aborted apply leaves a committed reconciliation |
 
-The inherited Docker directory contains 20 identical reference successes and complete zero rewards for C and E. Both starters and A, B and D hit assertions and then an uncaught cleanup exception. They have **no final reward**. Their partial logs cannot prove a passing QC matrix. Image identity and build output for those runs are unavailable.
+The unchanged [V3.1 reference](../reports/prior-reference/close.py) passed the original nine checks and failed the five V4-specific ones. Its [log](../reports/prior-reference/checks.log) provides a separate regression comparison. No prior answer was supplied to a solver.
 
-## Verifier defect
+## Boundaries
 
-Releasing the reply during cleanup lets a worker exit before the Docker CLI returns. Polling the CLI did not establish that the container was running. All five interrupted reports say the container was already stopped. The revised cleanup waits for the client after a failed kill and checks that the exact container is gone. A remaining container, failed daemon lookup or launch error still propagates. Cleanup also attempts the other workers and closes the gateway on error. Deliberate crash injection still requires a successful kill for a live client.
+The oracle uses hand-calculated examples, fixed fixtures and selected overlapping schedules. A successful test cannot establish behavior under every possible crash, data size, schema manipulation or interleaving. The paused cases trigger on actual requests and observe committed rows. The contention case accepts both serial orders, but the OS may schedule the two commands consecutively. A 100 ms SQLite observation timeout and Docker teardown overhead can still affect loaded hosts. Review infrastructure symptoms independently of code defects.
 
-QC now preserves earlier runs, checks for all nine outcomes and requires a missing-history failure in the starter's frozen scenario. See the [diff](../manifests/cleanup.patch) and [mocked tests](../docker-qc/cleanup-tests.log). No scenario, timeout, reference, public instruction or control changed.
+## What happened in the five trials
 
-## Initial sandbox infrastructure
+**5/5 valid passes.** There were no invalid V4 trials and no common scored failure. All five distinct files imported meter.close, reconstructed historical balances, compared signed differences with the original adjustments, and coordinated posting and sending with BEGIN IMMEDIATE and flock. The [trial ledger](../reports/results.md) links each input, transcript and grade. The public schema and explicit three-group ordering made the problem tractable. Computing past states from immutable payloads let the agents use the supplied calculation instead of inventing a migration strategy from incomplete information.
 
-Original and revised scripts and the staged replay stopped at docker version with exit 1. These are infrastructure failures before grading. No new image build, digest resolution, Unix gateway, crash, concurrency, reward file or container teardown was validated. The Dockerfile copies only enumerated public files. The driver specifies no worker network, a read-only candidate and a separate trusted host gateway. These are inspection findings. The external run below subsequently exercised this route.
+Two transcripts record denied shell cleanup actions after the candidate had been written and tested. The commands involved removing temporary tests. They did not prevent a submission. Another agent encountered a timeout in its own stress test and continued editing. The worker finished within the trial budget and its final grade was complete. These are distinct from a failed launcher or a missing grader outcome. All five returned exit zero, produced regular files, used the requested model and passed clean verification. No evidence of access to hidden files or previous attempts was observed.
 
-The 12-second contract is per invocation. The V3 cleanup-1 finish method waits up to 12 seconds from the wait call, which can be later than launch for concurrent commands. The gateway barrier also has a five-second arrival check. Review timing fairness before scoring. The inherited logs cannot establish compliance for every schedule.
-
-## External WSL resolution
-
-The [completed replay](../docker-qc/20261215T151244Z-uzcm_wma/run.json) resolved the pinned base, built the image and recorded all 243 scenario outcomes across 27 trials. Both starters failed frozen history. All 20 references passed every scenario. A through E each failed their target and scored zero. No settlement containers remained at the final check. QC used direct verifier stdout. Reviews followed this run. Scored calibration remains pending.
-
-## V3.1 revalidation
-
-The [new matrix](../docker-qc/20261215T155548Z-nzpb9dzf/audit.json) matched the current source hashes. Both starters attempted a later receipt while the first was unavailable. A issued a request before rollback, B confirmed before the reply, C reconstructed 7 and 7, D blocked the second receipt, and E reversed the two payments. All five scored zero. No reference trial failed. The saved independent alternative earned 1 again.
-
-The worker now signals readiness before Python starts. The time remaining at finish is calculated from that signal. The five-second first-request barrier and Docker shutdown latency remain timing limitations. No observed failure is attributed to an independent solver.
-
-## V3.1 difficulty assessment
-
-**The observed task was too easy for the tested cohorts.** Gemini passed five of five valid attempts. Claude passed three of three. There is no common solver failure to attribute. The low-pass target cannot be supported by excluding correct results or counting infrastructure incidents. The [run ledger](../reports/results.md) lists the evidence and reason for each decision.
-
-All eight valid submissions were distinct. Each used BEGIN IMMEDIATE, the supplied adjustment history, a pending settlement record, flock and a monotonic clock. The public schema already provides a receipt sequence and confirmation field. The supplied ledger makes billing changes in a caller-owned transaction. The gateway defines a stable idempotency key. These useful interfaces leave a familiar transactional outbox problem, which both cohorts solved reliably on the tested inputs. Fixed fixtures and limited overlap schedules may also make passing easier than production correctness.
-
-Two Gemini runs returned an unchanged starter after headless permissions blocked commands. Two Claude runs passed grading but reached a 600-second Docker client timeout. Their recorded file writes match the graded bytes, and the CLI reported completion after 412.743 and 320.915 seconds. They remain excluded under the infrastructure rule. Counting them would leave Claude's observed pass rate unchanged. Two replacement launches never authenticated. None of the six invalid runs supports a claim about solver difficulty.
-
-Only one launch remained. A new version could require reconstructing missing postings from immutable historical receipts without duplicating previous payments. That would need an explicit recovery contract, new controls and independent recalibration. One remaining attempt cannot support that workflow. The validated task and all original scores were retained.
+The 95% Wilson interval for pass@1 is 56.6% to 100%. A five-trial sample cannot establish universal success. It provides no support for the below-40% goal. The V3.1 reference comparison demonstrates an added requirement, while Gemini's outcomes show no measurable reduction in the observed pass rate. The contract and checks were frozen before calibration. All 19 launches authorized across versions have been used. No further redesign or model call followed.

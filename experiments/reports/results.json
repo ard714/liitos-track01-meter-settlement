@@ -1,32 +1,16 @@
 [
   {
-    "version": "V3.1",
-    "manifest": "c52574bf1f934be64d0f81ddab077121144ba10657e0540db42aeeae95b5e28d",
+    "version": "V4",
+    "manifest": "dac2070d6beccca051daf9cafef09a2f9a3ffeabc8f0edea95068ece5ff8c6b2",
     "model_requested": "gemini-4-hydrogen-high",
     "harness": "1.5.31",
     "n": 5,
     "c": 5,
-    "invalid": 2,
+    "invalid": 0,
     "pending": 0,
     "pass@1": 1.0,
     "wilson95": [
       0.5655175352168251,
-      1.0
-    ],
-    "pass@3": 1.0
-  },
-  {
-    "version": "V3.1",
-    "manifest": "c52574bf1f934be64d0f81ddab077121144ba10657e0540db42aeeae95b5e28d",
-    "model_requested": "claude-opus-5-5",
-    "harness": "2.1.347 (Claude Code)",
-    "n": 3,
-    "c": 3,
-    "invalid": 4,
-    "pending": 0,
-    "pass@1": 1.0,
-    "wilson95": [
-      0.4385029682449546,
       1.0
     ],
     "pass@3": 1.0

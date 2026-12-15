@@ -102,7 +102,7 @@ class Case:
             folder.mkdir()
             self.g = socketserver.ThreadingUnixStreamServer(str(folder/'gw.sock'), Handler)
         else:
-            for f in ['meter.py','ledger.py','gateway.py']:
+            for f in ['meter.py','ledger.py','gateway.py','schema.sql']:
                 shutil.copyfile(ENV/f, root/f)
             self.g = socketserver.ThreadingTCPServer(('127.0.0.1',0),Handler)
             self.endpoint = 'tcp:'+str(self.g.server_address[1])
@@ -130,7 +130,7 @@ class Case:
                 self.schema = db.execute('SELECT type,name,sql FROM sqlite_schema ORDER BY type,name').fetchall()
 
     def start(self, update=None):
-        name = 'settle-'+uuid.uuid4().hex
+        name = 'settle4-'+uuid.uuid4().hex
         folder = Path('/state') if self.docker else self.state
         args = ['apply' if update else 'deliver', str(folder/'ledger.db'), self.endpoint]
         if update:
@@ -144,7 +144,7 @@ class Case:
                    '-v',str(self.src)+':/work/close.py:ro',
                    '-v',str(self.state)+':/state',
                    '-v',str(self.root/'service')+':/service:ro',
-                   'meter-settlement:qc','sh','-c',
+                   'meter-settlement:v4','sh','-c',
                    'echo ready; python close.py "$@" >/dev/null; code=$?; '
                    'case "$code" in 125|126|127) exit 1;; *) exit "$code";; esac',
                    'worker',*args]
@@ -340,9 +340,147 @@ def tariffs(c):
     require(c.sql('SELECT * FROM bills ORDER BY meter')==list(map(tuple,body)),'meter regression')
 
 
+def imported(c, rows, posted, old_bills, paid=(), confirmed=()):
+    """Receipts and original payments are independent hand-written fixtures."""
+    with contextlib.closing(sqlite3.connect(c.db)) as db, db:
+        db.execute('INSERT INTO imports VALUES(?,0)', (rows[-1][0],))
+        for seq,update in rows:
+            key = update['id']
+            db.execute('INSERT INTO batches VALUES(?,?,?)',(seq,key,json.dumps(update)))
+            if key in posted:
+                body = posted[key]
+                db.executemany('INSERT INTO adjustments VALUES(?,?,?,?,?)',[(key,*line) for line in body])
+                db.execute('INSERT INTO settlements VALUES(?,?)',(seq,int(key in confirmed)))
+                if key in paid:
+                    c.g.paid[key] = body
+        db.executemany('INSERT INTO bills VALUES(?,?,?,?)',old_bills)
+    return snapshot(c)
+
+
+def snapshot(c):
+    return (c.sql('SELECT seq,id,payload FROM batches ORDER BY seq'),
+            c.sql('SELECT * FROM adjustments ORDER BY id,meter,day,band'))
+
+
+def audit_import(c, original, expected, bills, queued, new_id=None):
+    receipts,history = original
+    current,posted = snapshot(c)
+    require(current[:len(receipts)]==receipts,'changed imported receipts')
+    require([r for r in posted if r[0]!=new_id]==history,'changed original adjustments')
+    require(c.sql('SELECT through_seq,reconciled FROM imports')==[(receipts[-1][0],1)],'cutover not reconciled')
+    require(c.sql('SELECT * FROM repairs ORDER BY seq,meter,day,band')==expected,'incorrect repair history')
+    require(c.sql('SELECT * FROM repair_queue ORDER BY seq')==queued,'incorrect repair queue')
+    require(c.sql('SELECT * FROM bills ORDER BY meter,day,band')==list(map(tuple,bills)),'incorrect live balance')
+
+
+def flat_repairs(*pairs):
+    return [(seq,'X',DAY,'flat',delta) for seq,delta in pairs]
+
+
+def attribution(c):
+    # The final bill and total external effect already agree.
+    rows=[(2,one),(8,two),(13,feed('unchanged',7,2))]
+    original=imported(c,rows,{'a2':amount(7)},amount(7),paid=['a2'],confirmed=['a2'])
+    c.run(two)
+    expected=[('a2',amount(7)),('fix:z1',amount(10)),('fix:a2',amount(-10))]
+    require(list(c.g.paid.items())==expected,'balanced but wrongly attributed')
+    require(c.sql('SELECT * FROM settlements')==[(8,1)],'original status changed')
+    c.run()
+    audit_import(c,original,flat_repairs((2,10),(8,-10)),amount(7),[(2,1),(8,1)])
+    require(list(c.g.paid.items())==expected,'duplicate corrective payment')
+
+
+def residual(c):
+    # A meter changes tariff. The original posting missed one coordinate.
+    shifted=dict(two,readings=[['X',10,1,7]],bands=[[0,'night']])
+    original=imported(c,[(3,one),(7,shifted)],{'z1':amount(6),'a2':amount(-6)},[],
+                      paid=['z1','a2'],confirmed=['z1'])
+    c.g.mode='down'
+    c.run(feed('tail',9,2))
+    changes=[(3,'X',DAY,'flat',4),(7,'X',DAY,'flat',-4),(7,'X',DAY,'night',7)]
+    audit_import(c,original,changes,amount(9),[(3,0),(7,0)],'tail')
+    require(c.g.calls and all(x==('a2',amount(-6)) for x in c.g.calls),'uncertain original overtaken or altered')
+    c.g.mode='ok'
+    c.run()
+    expected=[('z1',amount(6)),('a2',amount(-6)),('fix:z1',amount(4)),
+              ('fix:a2',amount(-4)+[['X',DAY,'night',7]]),
+              ('tail',amount(9)+[['X',DAY,'night',-7]])]
+    require(list(c.g.paid.items())==expected,'wrong correction amounts or phase order')
+    require(c.sql('SELECT id,confirmed FROM batches JOIN settlements USING(seq) ORDER BY seq')==
+            [('z1',1),('a2',1),('tail',1)],'original confirmation mismatch')
+    audit_import(c,original,changes,amount(9),[(3,1),(7,1)],'tail')
+
+
+def cutover(c):
+    original=imported(c,[(6,one)],{},[])
+    c.sql("CREATE TRIGGER block BEFORE INSERT ON settlements BEGIN SELECT RAISE(ABORT,'closed'); END;")
+    c.run(two,False)
+    require(snapshot(c)==original and not c.g.calls,'rejected import mutated history or sent')
+    require(c.sql('SELECT * FROM imports')==[(6,0)],'separate repair commit')
+    for table in ['repairs','repair_queue','bills','settlements']:
+        require(not c.sql('SELECT * FROM '+table),'partial repair '+table)
+    c.sql('DROP TRIGGER block;')
+    c.run(two)
+    audit_import(c,original,flat_repairs((6,10)),amount(7),[(6,1)],'a2')
+    require(list(c.g.paid.items())==[('fix:z1',amount(10)),('a2',amount(-3))],'new posting used stale balance')
+
+
+def recovery(c):
+    original=imported(c,[(4,one)],{'z1':amount(4)},amount(4),paid=['z1'],confirmed=['z1'])
+    c.g.mode='hold'
+    p=c.start()
+    require(c.g.entered.wait(5),'deliver failed to initiate repair')
+    try:
+        require(c.g.calls==[('fix:z1',amount(6))],'wrong residual before crash')
+        audit_import(c,original,flat_repairs((4,6)),amount(10),[(4,0)])
+        q=c.start(two)
+        until=q.deadline-9
+        while time.monotonic()<until:
+            try:
+                if c.sql('SELECT id FROM batches ORDER BY seq')==[('z1',),('a2',)]:
+                    break
+            except sqlite3.OperationalError:
+                pass
+            time.sleep(.02)
+        else:
+            raise AssertionError('paused repair prevented posting')
+        c.stop(p)
+    finally:
+        with c.g.guard:
+            c.g.mode='ok'
+            c.g.release.set()
+    c.finish(q)
+    c.run()
+    require('a2' not in c.g.held_keys,'overtook paused repair')
+    require(c.g.calls.count(('fix:z1',amount(6)))>=2,'lost repair acknowledgement not recovered')
+    require(list(c.g.paid.items())==[('z1',amount(4)),('fix:z1',amount(6)),('a2',amount(-3))],'recovery effects')
+    audit_import(c,original,flat_repairs((4,6)),amount(7),[(4,1)],'a2')
+
+
+def contention(c):
+    initial=feed('base',5)
+    original=imported(c,[(5,initial)],{},[])
+    left=feed('west',12,1)
+    right=feed('east',9,2)
+    p=c.start(left)
+    q=c.start(right)
+    c.finish(p)
+    c.finish(q)
+    c.run()
+    order=c.sql('SELECT id FROM batches ORDER BY seq')
+    require(order in [[('base',),('west',),('east',)],[('base',),('east',),('west',)]],'lost concurrent posting')
+    extra=[('west',amount(7)),('east',amount(-3))] if order[1]==('west',) else [('east',amount(4))]
+    require(list(c.g.paid.items())==[('fix:base',amount(5))]+extra,'nonserial overlap')
+    require(c.sql('SELECT * FROM repairs')==flat_repairs((5,5)),'duplicate repair on race')
+    require(c.sql('SELECT * FROM repair_queue')==[(5,1)],'race lost repair confirmation')
+    require(c.sql('SELECT id,confirmed FROM batches JOIN settlements USING(seq) ORDER BY seq')==
+            [(key,1) for key,_ in extra],'race lost confirmation')
+    require(c.sql('SELECT * FROM bills')==list(map(tuple,amount(9))),'lost current bill')
+
+
 def grade(src,docker):
     failures = 0
-    for test in [rollback,crash,frozen,slow,ordering,replay,conflict,invalid,tariffs]:
+    for test in [rollback,crash,frozen,slow,ordering,replay,conflict,invalid,tariffs,attribution,residual,cutover,recovery,contention]:
         with tempfile.TemporaryDirectory() as tmp:
             c = Case(Path(tmp),src,docker)
             try:

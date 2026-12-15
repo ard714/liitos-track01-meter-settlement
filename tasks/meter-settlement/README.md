@@ -1,25 +1,24 @@
-# Reproducing one trial
+# V4 verifier
 
-Use the trusted Linux host from this directory. Run `docker build -t meter-settlement:qc environment` and `sh tests/test.sh solution/close.py`. Replace the argument with a submitted file for a candidate. The host writes /logs/verifier/reward.txt or the specified REWARD_DIR. The wrapper starts at zero and writes one only on a clean pass. A failed launch or incomplete test log is an infrastructure error.
+Run from the task directory on a trusted Linux Docker host. Build with `docker build -t meter-settlement:v4 environment`. Grade an isolated copy using `REWARD_DIR="$(mktemp -d)" sh tests/test.sh solution/close.py` or replace the last argument with a regular submission file. Without REWARD_DIR the wrapper uses /logs/verifier/reward.txt. A full pass scores one. A complete failing report scores zero. Missing checks or a Docker launch failure require investigation. Local TCP development is for trusted fixtures only.
 
-The grader starts fresh Docker workers with the submission mounted read-only at /work/close.py, network disabled, a disposable state directory and the gateway socket. Test sources and expected answers stay outside the workers. The local development switch bypasses Docker and uses TCP. Use it only with trusted source files. Temporary folders reset between scenarios. No test uses a production payment service.
+The agent receives only instruction.md and the /work contents of the Dockerfile image. Run solution/solve.sh from a read-only /solution mount in a disposable writable reference container to install the reference. The matrix grades its source file directly. Each scenario starts with a new native Linux temporary directory, SQLite file and Unix socket service. Only the submitted file, case state and service directory cross into network-disabled workers. The host observes the ledger, requests and effective payments. The Docker entrypoint signals readiness before the Python invocation. The paused tests use gateway events and polling of committed receipts.
 
-The agent image contains the starter and public dependencies only. Run sh /solution/solve.sh with the solution directory mounted at /solution for a reference installation in a separate writable container. The matrix grades the identical solution/close.py directly.
-
-| Scenario | Observable expectation |
+| Case | Required observation |
 |---|---|
-| rollback | An abort on queue insertion leaves no receipt, mutation or request. Retry succeeds |
-| crash | Stop the caller after a recorded effect but before its reply. Delivery retries the same adjustment and confirms exactly one effect |
-| frozen | A 10 Wh posting corrected to 7 while offline produces +10 then -3 |
-| slow | Withhold the first reply. The second receipt must commit within three seconds without overtaking |
-| ordering | On recovery a later valid apply drains the older pending item first |
-| replay | A dropped response, matching retry, conflicting ID and no-change receipt preserve history |
-| conflict | The simulated service refuses acknowledgement with 409. Delivery remains pending until cleared |
-| invalid | A decreasing reading is rejected without external effects. Its id remains reusable |
-| tariffs | Two meters sharing a controlled unit retain the published tie order and sorted settlement |
+| rollback | A rejected queue insertion has no local or external effect |
+| crash | A lost response after a process kill is recoverable without a second payment |
+| frozen | A 10 to 7 correction pays +10 and −3 |
+| slow | An overlapping correction commits within three seconds without overtaking |
+| ordering | A new apply recovers an older unpaid item first |
+| replay | Key order is immaterial, array order matters and no change produces no payment |
+| conflict | Neither 204 nor 409 acknowledges a payment |
+| invalid | A failed reading leaves its ID available and an unavailable socket leaves work pending |
+| tariffs | Controlled rounding produces sorted multi-meter settlement rows |
+| attribution | Two offsetting repairs remain necessary even with a correct ending balance |
+| residual | Partial payments and a tariff change require per-coordinate repairs before a new posting |
+| cutover | A rejected new posting rolls back the entire reconciliation |
+| recovery | A kill while a repair is accepted and a concurrent posting commits preserves both |
+| contention | Two applies against an unreconciled ledger yield a serial outcome |
 
-Each case runs independently. An overall reward of 1 requires all nine. The service signals an event when a request arrives. The coordinator releases a paused response only after observing the target database state or reaching a deadline. Polling does not determine the relative launch order. Exact duplicate effects are counted by settlement key and JSON value. Grading inspects public rows and gateway observations, not implementation symbols.
-
-## V3.1 review changes
-
-The Docker entry point signals readiness immediately before Python starts. Elapsed worker time includes imports and waiting. The host still observes completion through Docker. The checker also inspects schema and trigger preservation, failed-head requests, a rejected array permutation, a non-acknowledging 204 and recovery from a missing Unix socket. Local TCP lacks the missing-socket case. A failed worker startup invalidates grading.
+Control A sends before commit, B confirms before response, C reconstructs from current bills, D holds the ledger write lock during I/O, and E reverses delivery. F suppresses offsetting repairs, G disregards amounts already posted, H lets new receipts overtake repairs, and I commits the repair separately. QC requires each control to fail its specified scenario. No external service is used during grading.

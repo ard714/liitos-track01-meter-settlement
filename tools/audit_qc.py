@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-checks = 'rollback crash frozen slow ordering replay conflict invalid tariffs'.split()
+checks = 'rollback crash frozen slow ordering replay conflict invalid tariffs attribution residual cutover recovery contention'.split()
 
 
 def require(ok, message):
@@ -27,9 +27,9 @@ def audit(folder):
     require(sources==json.loads((folder/'task.json').read_text()),'Source mismatch')
     expected = {f'starter{i}':('environment/close.py','frozen') for i in (1,2)}
     expected.update({f'reference{i:02}':('solution/close.py',None) for i in range(1,21)})
-    expected.update({k:(f'controls/{k}.py',target) for k,target in zip('ABCDE',checks)})
+    expected.update({k:(f'controls/{k}.py',target) for k,target in zip('ABCDEFGHI',checks[:5]+['attribution','residual','residual','cutover'])})
     logs = list((folder/'evidence/docker').glob('*/*.log'))
-    require(len(logs)==27 and {f.stem for f in logs}==set(expected),'Unexpected trial set')
+    require(len(logs)==31 and {f.stem for f in logs}==set(expected),'Unexpected trial set')
     results = {}
     for f in sorted(logs):
         name = f.stem
@@ -39,7 +39,7 @@ def audit(folder):
         require((meta['id'],meta['candidate'],meta['exit'],meta['expected'])==
                 (name,candidate,1-reward,reward),f'{name} metadata mismatch')
         lines = f.read_text().splitlines()
-        require(len(lines)==10 and lines[-1]==f'reward {reward}',f'{name} invalid reward')
+        require(len(lines)==len(checks)+1 and lines[-1]==f'reward {reward}',f'{name} invalid reward')
         failed = []
         for label,line in zip(checks,lines):
             if line.startswith(label+' FAIL '):

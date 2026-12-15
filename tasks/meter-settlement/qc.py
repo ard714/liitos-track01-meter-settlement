@@ -17,10 +17,10 @@ logs.mkdir(parents=True,exist_ok=True)
 logs = Path(tempfile.mkdtemp(prefix=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ-'),dir=logs))
 print('QC evidence',logs,flush=True)
 if not opts.local:
-    subprocess.run(['docker','build','-t','meter-settlement:qc','environment'],check=True)
+    subprocess.run(['docker','build','-t','meter-settlement:v4','environment'],check=True)
 jobs = [('starter'+str(i),'environment/close.py',0,'frozen') for i in [1,2]]
 jobs += [('reference%02d'%i,'solution/close.py',1,None) for i in range(1,21)]
-jobs += [(k,'controls/'+k+'.py',0,why) for k,why in zip('ABCDE',['rollback','crash','frozen','slow','ordering'])]
+jobs += [(k,'controls/'+k+'.py',0,why) for k,why in zip('ABCDEFGHI',['rollback','crash','frozen','slow','ordering','attribution','residual','residual','cutover'])]
 
 
 def check(job):
@@ -36,8 +36,8 @@ def check(job):
         id=label, started=started, seconds=time.monotonic()-start,
         candidate=src, exit=run.returncode, expected=want),indent=2))
     lines = run.stdout.splitlines()
-    checks = ['rollback','crash','frozen','slow','ordering','replay','conflict','invalid','tariffs']
-    complete = len(lines)==10 and all(line.startswith((name+' PASS', name+' FAIL '))
+    checks = ['rollback','crash','frozen','slow','ordering','replay','conflict','invalid','tariffs','attribution','residual','cutover','recovery','contention']
+    complete = len(lines)==len(checks)+1 and all(line.startswith((name+' PASS', name+' FAIL '))
                                       for name,line in zip(checks,lines))
     ok = (complete and run.returncode==1-want and run.stdout.strip().endswith('reward '+str(want))
           and (reason is None or (reason+' FAIL') in run.stdout))

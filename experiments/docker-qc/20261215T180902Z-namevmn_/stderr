@@ -1,0 +1,43 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 290B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419
+#2 ...
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419
+#2 DONE 1.7s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 19.67kB 0.0s done
+#5 DONE 0.0s
+
+#6 [1/3] FROM docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419
+#6 resolve docker.io/library/python:3.13.5-slim-bookworm@sha256:4c2cf9917bd1cbacc5e9b07320025bdb7cdf2df7b0ceaccb55e9dd7e30987419 0.0s done
+#6 DONE 0.0s
+
+#7 [2/3] WORKDIR /work
+#7 CACHED
+
+#8 [3/3] COPY close.py meter.py ledger.py gateway.py schema.sql update.json meter.md contract.md ./
+#8 DONE 0.1s
+
+#9 exporting to image
+#9 exporting layers 0.1s done
+#9 exporting manifest sha256:9d8a307ad78cb1d48c41a7450df41b4f729dd8b06721060a6436038c14c3218b 0.0s done
+#9 exporting config sha256:de5b2cfdebf8f5e00c127084c870c3e754f66b795be86555b444dd3c1062c64c
+#9 exporting config sha256:de5b2cfdebf8f5e00c127084c870c3e754f66b795be86555b444dd3c1062c64c 0.0s done
+#9 exporting attestation manifest sha256:d4fe0a5bcfda7f9ef0945db209d92f4a8cb174b1cb5cca9705c6570f0dbdaddf 0.0s done
+#9 exporting manifest list sha256:658221f247f474625a1fb0c6981df6fec12ba76080d3c75986e1b9375c29663f 0.0s done
+#9 naming to docker.io/library/meter-settlement:v4 done
+#9 unpacking to docker.io/library/meter-settlement:v4 0.0s done
+#9 DONE 0.3s

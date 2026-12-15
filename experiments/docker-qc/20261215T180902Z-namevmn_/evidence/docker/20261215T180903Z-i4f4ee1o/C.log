@@ -1,0 +1,15 @@
+rollback PASS
+crash PASS
+frozen FAIL AssertionError effects [('z1', [['X', '1970-01-01', 'flat', 7]]), ('a2', [['X', '1970-01-01', 'flat', 7]])], expected [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', -3]])]
+slow FAIL AssertionError effects [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', 7]])], expected [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', -3]])]
+ordering FAIL AssertionError effects [('z1', [['X', '1970-01-01', 'flat', 7]]), ('a2', [['X', '1970-01-01', 'flat', 7]])], expected [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', -3]])]
+replay FAIL AssertionError effects [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', 7]])], expected [('z1', [['X', '1970-01-01', 'flat', 10]]), ('a2', [['X', '1970-01-01', 'flat', -3]])]
+conflict PASS
+invalid PASS
+tariffs PASS
+attribution PASS
+residual FAIL AssertionError uncertain original overtaken or altered
+cutover FAIL AssertionError new posting used stale balance
+recovery FAIL AssertionError recovery effects
+contention FAIL AssertionError nonserial overlap
+reward 0

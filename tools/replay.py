@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(dir='/tmp') as tmp:
         raise SystemExit('Working copy mismatch')
     (out/'task.json').write_text(json.dumps(manifest,indent=2))
     start = time.monotonic()
-    meta = dict(run_id=out.name,version='V3.1',start=now().isoformat(),
+    meta = dict(run_id=out.name,version='V4',start=now().isoformat(),
                 command=['sh','linux-qc.sh'])
     with (out/'stdout').open('wb') as stdout, (out/'stderr').open('wb') as stderr:
         with subprocess.Popen(meta['command'],cwd=base,stdout=subprocess.PIPE,stderr=stderr) as result:
@@ -45,8 +45,8 @@ with tempfile.TemporaryDirectory(dir='/tmp') as tmp:
         shutil.copytree(base/task/'evidence',out/'evidence')
     if result.returncode == 0:
         for name,cmd in [
-            ('image',['docker','image','inspect','--format','{{.Id}}','meter-settlement:qc']),
-            ('remaining',['docker','ps','-aq','--filter','name=^/settle-'])]:
+            ('image',['docker','image','inspect','--format','{{.Id}}','meter-settlement:v4']),
+            ('remaining',['docker','ps','-aq','--filter','name=^/settle4-'])]:
             data = subprocess.check_output(cmd)
             (out/name).write_bytes(data)
             if name=='remaining' and data.strip():

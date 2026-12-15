@@ -1,0 +1,15 @@
+rollback PASS
+crash PASS
+frozen PASS
+slow PASS
+ordering PASS
+replay PASS
+conflict PASS
+invalid PASS
+tariffs PASS
+attribution FAIL AssertionError balanced but wrongly attributed
+residual PASS
+cutover PASS
+recovery PASS
+contention PASS
+reward 0

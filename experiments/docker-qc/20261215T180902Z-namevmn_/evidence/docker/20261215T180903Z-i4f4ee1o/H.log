@@ -1,0 +1,15 @@
+rollback PASS
+crash PASS
+frozen PASS
+slow PASS
+ordering PASS
+replay PASS
+conflict PASS
+invalid PASS
+tariffs PASS
+attribution PASS
+residual FAIL AssertionError wrong correction amounts or phase order
+cutover FAIL AssertionError new posting used stale balance
+recovery PASS
+contention FAIL AssertionError nonserial overlap
+reward 0

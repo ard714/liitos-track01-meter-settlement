@@ -1,8 +1,0 @@
-{
-  "role": "robustness",
-  "version": "V3.1",
-  "scored": false,
-  "harness": "Claude Code 2.1.347",
-  "timeout_seconds": 600,
-  "outcome": "No report returned by the deadline. Unscored review retried with medium effort and a 500-word reporting limit."
-}
